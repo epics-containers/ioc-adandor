@@ -56,10 +56,13 @@ caget IOCNAME:PVNAME
 The Generic IOC for Andor CCD cameras, built on the EPICS areaDetector
 [ADAndor](https://github.com/areaDetector/ADAndor) support module.
 
-ADAndor is compiled with Shamrock spectrograph support (`WITH_SHAMROCK = YES`),
-but the `ADAndor` ibek support YAML does not load `shamrockSupport.dbd` or
-`shamrock.template`, so the ibek entity does not create the Shamrock driver or
-its records. The entity's `SHAMROCKID` parameter is passed to the CCD driver.
+ADAndor is compiled with Shamrock spectrograph support (`WITH_SHAMROCK = YES`).
+The camera and the spectrograph are separate drivers, with an ibek entity
+each: `ADAndor.andorCCD` creates the camera, and the optional
+`ADAndor.shamrock` creates the Shamrock driver (`shamrockConfig`) and its
+records from `shamrock.template`, under a prefix of its own. The camera's
+`SHAMROCKID` parameter names the spectrograph whose wavelength calibration it
+reads, and is ignored when there is none.
 
 > [!IMPORTANT]
 > This IOC requires the firmware and configuration files (the `etc` directory)
@@ -229,6 +232,19 @@ entities:
     PORT: <port-name>.cam
     INSTALLPATH: /usr/local/andor2/etc   # default — change only if needed
     TIMEOUT: 1
+```
+
+If a Shamrock spectrograph is attached to the camera, add an `ADAndor.shamrock`
+entity as well. `PIXELS` sizes its wavelength calibration waveform and must be
+the horizontal pixel count of the camera's sensor:
+
+```yaml
+  - type: ADAndor.shamrock
+    P: <beamline-prefix>
+    R: ":SHAM:"
+    PORT: <port-name>.sham
+    SHAMROCKID: 0
+    PIXELS: 2048
 ```
 
 ### Summary

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://github.com/epics-containers/ioc-adandor/releases/latest/download/ibek.ioc.schema.json
+
+# Not a deployed IOC: a synthetic config covering entities that no instance in
+# tests/instances uses yet, here a camera with a Shamrock spectrograph.
+# tests/run-tests.sh runs it with start.sh --test, which generates the runtime
+# assets but does not launch the IOC, so no camera or spectrograph is contacted.
+
+ioc_name: "{{ _global.get_env('IOC_NAME') }}"
+
+description: Andor camera with a Shamrock spectrograph, for tests only
+
+entities:
+
+  - type: ADAndor.andorCCD
+    P: "TEST-EA-DET-01:"
+    R: "CAM:"
+    PORT: TEST.CAM
+    SHAMROCKID: 0
+
+  - type: ADAndor.shamrock
+    P: "TEST-EA-DET-01:"
+    R: "SHAM:"
+    PORT: TEST.SHAM
+    SHAMROCKID: 0
+    PIXELS: 2048

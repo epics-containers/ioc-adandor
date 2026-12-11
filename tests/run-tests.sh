@@ -69,20 +69,26 @@ elif ! echo "${test_result}" | grep -q "Test mode:"; then
 fi
 
 # check real instance configs: each tests/instances/*.yaml is the ioc.yaml of a
-# deployed IOC instance that uses this generic IOC. --test generates its st.cmd
-# and expanded database but does not launch the IOC, so the device addresses in
-# it are never contacted. The config is copied into a folder of its own because
-# start.sh reads it as ioc.yaml.
+# deployed IOC instance that uses this generic IOC, and each tests/entities/*.yaml
+# a synthetic one covering entities that no deployed instance uses yet.
+# --test generates its st.cmd and expanded database but does not launch the IOC,
+# so the device addresses in it are never contacted. check-runtime.sh then loads
+# that database into the IOC binary (no driver configured, no iocInit) and checks
+# that every command st.cmd calls is registered. The config is copied into a
+# folder of its own because start.sh reads it as ioc.yaml.
 instance_conf=${THIS}/.instance-config
-for instance in ${THIS}/instances/*.yaml; do
+for instance in ${THIS}/instances/*.yaml ${THIS}/entities/*.yaml; do
     [[ -f ${instance} ]] || continue
     rm -rf ${instance_conf} && mkdir ${instance_conf}
     cp ${instance} ${instance_conf}/ioc.yaml
     mounts=" -v ${instance_conf}:${CONF}:ro -v ${ROOT}/ioc/start.sh:/epics/ioc/start.sh:ro"
+    mounts+=" -v ${THIS}/check-runtime.sh:/tmp/check-runtime.sh:ro"
     # a deployed instance gets IOC_NAME from its deployment
     name=$(basename ${instance} .yaml)
-    if ! instance_result=$(run_in_image "IOC_NAME=${name} /epics/ioc/start.sh --test") ||
-        ! echo "${instance_result}" | grep -q "Test mode:"; then
+    if ! instance_result=$(run_in_image \
+            "IOC_NAME=${name} /epics/ioc/start.sh --test && bash /tmp/check-runtime.sh") ||
+        ! echo "${instance_result}" | grep -q "Test mode:" ||
+        ! echo "${instance_result}" | grep -q "check-runtime: OK"; then
         echo "${instance_result}"
         echo "ERROR: --test failed for instance $(basename ${instance})"
         exit 1
